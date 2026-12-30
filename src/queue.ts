@@ -151,7 +151,7 @@ export class Queue {
         continue;
       }
 
-      if (row.link.contains("|") || row.notes.contains("|")) {
+      if (row.link.includes("|") || row.notes.includes("|")) {
         LogTo.Console(
           `Skipping ${row.link} because it contains a pipe character.`,
           true

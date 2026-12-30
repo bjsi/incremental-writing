@@ -104,7 +104,7 @@ export abstract class TextInputSuggest<T> implements ISuggestOwner<T> {
   protected app: App;
   protected inputEl: HTMLInputElement;
 
-  private popper: PopperInstance;
+  private popper?: PopperInstance;
   private scope: Scope;
   private suggestEl: HTMLElement;
   private suggest: Suggest<T>;
@@ -138,8 +138,10 @@ export abstract class TextInputSuggest<T> implements ISuggestOwner<T> {
 
     if (suggestions.length > 0) {
       this.suggest.setSuggestions(suggestions);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      this.open((<any>this.app).dom.appContainerEl, this.inputEl);
+      if (this.popper) this.popper.update();
+      else this.open(this.inputEl.ownerDocument.body, this.inputEl);
+    } else {
+      this.close();
     }
   }
 
@@ -174,11 +176,13 @@ export abstract class TextInputSuggest<T> implements ISuggestOwner<T> {
   }
 
   close(): void {
+    if (!this.popper) return;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (<any>this.app).keymap.popScope(this.scope);
 
     this.suggest.setSuggestions([]);
     this.popper.destroy();
+    this.popper = undefined;
     this.suggestEl.detach();
   }
 
