@@ -108,7 +108,7 @@ export class EditDataModal extends ModalBase {
 
     const priority = this.inputSlider.getValue();
     const notes = this.inputNoteField.getValue();
-    if (notes.contains("|")) {
+    if (notes.includes("|")) {
       LogTo.Console("Repetition notes contain illegal character '|'.", true);
       return;
     }

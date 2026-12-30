@@ -130,7 +130,7 @@ export default class IW extends Plugin {
           const newQueueTags = newTags
             .map((tag) => tag.substr(1))
             .filter((tag) =>
-              Object.values(queueTagMap).some((arr) => arr.contains(tag))
+              Object.values(queueTagMap).some((arr) => arr.includes(tag))
             );
 
           LogTo.Debug("New Queue Tags: " + newQueueTags.toString());
@@ -138,7 +138,7 @@ export default class IW extends Plugin {
             const addToQueueFiles = queueFiles
               .filter((f) => queueTagMap[f.name.substr(0, f.name.length - 3)])
               .filter((f) =>
-                queueTagMap[f.name.substr(0, f.name.length - 3)].contains(
+                queueTagMap[f.name.substr(0, f.name.length - 3)].includes(
                   queueTag
                 )
               );
@@ -190,37 +190,35 @@ export default class IW extends Plugin {
     }
   }
 
-  async getSearchLeafView() {
-    return this.app.workspace.getLeavesOfType("search")[0]?.view;
+  private searchButton?: ButtonComponent;
+
+  getSearchLeafView() {
+    const leaf = this.app.workspace.getLeavesOfType("search")[0];
+    return leaf && !leaf.isDeferred ? leaf.view : undefined;
   }
 
-  async getFound() {
-    const view = await this.getSearchLeafView();
-    if (!view) {
-      LogTo.Console("Failed to get search leaf view.");
-      return [];
-    }
-    // @ts-ignore
-    return Array.from(view.dom.resultDomLookup.keys());
-  }
-
-  async addSearchButton() {
-    const view = await this.getSearchLeafView();
-    if (!view) {
-      LogTo.Console("Failed to add button to the search pane.");
-      return;
-    }
-    (<any>view).addToQueueButton = new ButtonComponent(
-      view.containerEl.children[0].firstChild as HTMLElement
-    )
+  addSearchButton() {
+    const view = this.getSearchLeafView();
+    const host = view?.containerEl.querySelector<HTMLElement>(
+      ".search-row, .nav-buttons-container"
+    );
+    if (host && this.searchButton?.buttonEl.parentElement === host) return;
+    this.searchButton?.buttonEl.remove();
+    this.searchButton = undefined;
+    if (!host) return;
+    this.searchButton = new ButtonComponent(host)
       .setClass("nav-action-button")
-      .setIcon("sheets-in-box")
+      .setIcon("list-plus")
       .setTooltip("Add to IW Queue")
       .onClick(async () => await this.addSearchResultsToQueue());
   }
 
   async getSearchResults(): Promise<TFile[]> {
-    return (await this.getFound()) as TFile[];
+    // The core Search plugin exposes results only through its internal view.
+    const view = this.getSearchLeafView() as {
+      dom?: { resultDomLookup?: Map<TFile, unknown> };
+    };
+    return Array.from(view?.dom?.resultDomLookup?.keys() ?? []);
   }
 
   async addSearchResultsToQueue() {
@@ -375,7 +373,7 @@ export default class IW extends Plugin {
 
             const selectedLinks = Array.from(
               links
-                .filter((link) => selection.contains(link.original))
+                .filter((link) => selection.includes(link.original))
                 .map((link) =>
                   this.links.createAbsoluteLink(link.link, file.path)
                 )
@@ -522,6 +520,9 @@ export default class IW extends Plugin {
       await this.loadQueue(queuePath);
       this.createTagMap();
       this.checkTagsOnModified();
+      this.registerEvent(
+        this.app.workspace.on("layout-change", () => this.addSearchButton())
+      );
       this.addSearchButton();
       this.autoAddNewNotesOnCreate();
     });
@@ -571,28 +572,18 @@ export default class IW extends Plugin {
     );
   }
 
-  async removeSearchButton() {
-    let searchView = await this.getSearchLeafView();
-    let btn = (<any>searchView)?.addToQueueButton;
-    if (btn) {
-      btn.buttonEl?.remove();
-      btn = null;
-    }
-  }
-
   unsubscribeFromEvents() {
-    for (let e of [
+    for (const e of [
       this.autoAddNewNotesOnCreateEvent,
       this.checkTagsOnModifiedEvent,
     ]) {
-      this.app.vault.offref(e);
-      e = undefined;
+      if (e) this.app.vault.offref(e);
     }
   }
 
-  async onunload() {
+  onunload() {
     LogTo.Console("Disabled and unloaded.");
-    await this.removeSearchButton();
+    this.searchButton?.buttonEl.remove();
     this.unsubscribeFromEvents();
   }
 }

@@ -11,7 +11,7 @@ export class NaturalDateSuggest extends TextInputSuggest<string> {
   getSuggestions(inputStr: string): string[] {
     return Object.keys(
       this.plugin.settings.dropdownNaturalDates
-    ).filter((date) => date.contains(inputStr));
+    ).filter((date) => date.includes(inputStr));
   }
 
   renderSuggestion(date: string, el: HTMLElement): void {

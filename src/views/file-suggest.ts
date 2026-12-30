@@ -30,7 +30,7 @@ export class FileSuggest extends TextInputSuggest<TFile> {
       if (file.extension !== "md") continue;
 
       const relPath = path.relative(this.folder().path, file.path);
-      if (relPath.contains(inputStr)) files.push(file);
+      if (relPath.includes(inputStr)) files.push(file);
     }
 
     return files;
@@ -59,7 +59,7 @@ export class FolderSuggest extends TextInputSuggest<TFolder> {
     abstractFiles.forEach((folder: TAbstractFile) => {
       if (
         folder instanceof TFolder &&
-        folder.path.toLowerCase().contains(lowerCaseInputStr)
+        folder.path.toLowerCase().includes(lowerCaseInputStr)
       ) {
         folders.push(folder);
       }
